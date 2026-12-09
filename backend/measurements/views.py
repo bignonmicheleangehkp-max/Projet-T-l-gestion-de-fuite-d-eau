@@ -1,3 +1,8 @@
-from django.shortcuts import render
+from rest_framework import generics
+from .models import Measurement
+from .serializers import MeasurementSerializer
 
-# Create your views here.
+
+class MeasurementListCreate(generics.ListCreateAPIView):
+    queryset = Measurement.objects.all()
+    serializer_class = MeasurementSerializer
