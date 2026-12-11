@@ -1,5 +1,5 @@
 from django.db import models
-
+from django.utils import timezone
 # Create your models here.
 
 
@@ -34,8 +34,19 @@ class Notification(models.Model):
     contact = models.ForeignKey(Contact, on_delete=models.CASCADE, related_name="notifications")
     canal = models.CharField(max_length=10, choices=Canal.choices)
     statut = models.CharField(max_length=12, choices=Statut.choices, default=Statut.EN_ATTENTE)
+
+    
+    destinataire = models.CharField(max_length=255, blank=True)   
+    sujet = models.CharField(max_length=255, blank=True)
+    message = models.TextField(blank=True)                       
+    message_id = models.CharField(max_length=255, blank=True)     
+
+    created_at = models.DateTimeField(default=timezone.now)
     sent_at = models.DateTimeField(null=True, blank=True)
     erreur = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.canal} -> {self.contact} ({self.statut})"
