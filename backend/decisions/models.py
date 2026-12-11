@@ -25,6 +25,7 @@ class Alert(models.Model):
         on_delete=models.SET_NULL, related_name="alertes_acquittees",
     )
     acquittee_le = models.DateTimeField(null=True, blank=True)
+    niveau_escalade = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ["-created_at"]
