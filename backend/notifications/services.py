@@ -9,11 +9,19 @@ from .whatsapp import send_whatsapp
 from .email import send_email
 from .appel import send_appel
 
+
+def _address_appel(contact):
+    return contact.telephone
+
+
+def _send_appel(destinataire, sujet, message):
+    return send_appel(destinataire).get("id", "")
+
 ESCALADE = {
     "info":     [(0, ["email"])],
     "alerte":   [(0, ["email", "sms"])],
     "critique": [(0, ["email", "sms"]), (5, ["whatsapp"]), (10, ["appel"])],
-        "appel": {"address": _address_appel, "send": _send_appel},
+    #"appel": {"address": _address_appel, "send": _send_appel},
 }
 
 def _address_email(contact):
@@ -48,6 +56,7 @@ CHANNELS = {
     "email": {"address": _address_email, "send": _send_email},
     "whatsapp": {"address": _address_whatsapp, "send": _send_whatsapp},
     "sms": {"address": _address_sms, "send": _send_sms},
+     "appel": {"address": _address_appel, "send": _send_appel},
 }
 
 
@@ -55,7 +64,7 @@ def build_subject(alert):
     return f"[{alert.gravite.upper()}] {alert.site} - {alert.type}"
 
 
-def notify_alert(alert):
+def notify_alert(alert, canaux):
     sujet = build_subject(alert)
 
     for contact in alert.site.contacts.all():
@@ -97,9 +106,3 @@ def notify_alert(alert):
         alert.save(update_fields=["statut"])
 
 
-def _address_appel(contact):
-    return contact.telephone
-
-
-def _send_appel(destinataire, sujet, message):
-    return send_appel(destinataire).get("id", "")
