@@ -1,1 +1,146 @@
 # Projet de Télégestion et détection de fuites d'eau 
+
+## System Esp32 code
+
+This code is  in **main/main.ino**.<br>
+The goal is allow Esp32 read flow rate and pressure of water and send data use HTTP protocole. <br>
+For the code folow 4 steps : 
+- WiFi connection
+- Read flow rate and pressure data
+- Transform data in Json
+- Send data with HTTP/HTTPS protocole
+
+  <br>
+
+### Step 1 : WiFi connection:
+For reach WiFi connection we us the librairies WiFiManager.h,who allow of don't write your wiFi name and password in programme.
+With  WiFiManager.h Esp32 creat a acces point to configure connection with him.
+so the the function:
+
+```cpp
+void setupWiFi() {
+  WiFi.mode(WIFI_STA);
+
+  WiFiManager wm;
+
+  bool res = wm.autoConnect("AutoConnectAP", "password");
+
+  if (!res){
+    Serial.println("Echec de connexion, redemarrage...");
+    ESP.restart();
+  }
+
+  Serial.println("WiFi connecte !");
+  Serial.print("IP Address: ");
+  Serial.println(WiFi.localIP());
+
+}
+```
+
+Here Esp32 try connect a network but fail. After fail it create acces point named *AutoConnectAP* with a password who is **password**, for allow user configure connection to network.0
+
+### Step 2 : Read flow rate and pressure data
+Now we don't have pressure sensor , so we haved read this part in taking account.
+
+#### Pressure data 
+
+```cpp
+double readPressure(int pin){
+  #if USE_PRESSURE_SENSORS
+    long sum = 0;
+    for (int i = 0; i < 16; i++) sum += analogRead(pin); 
+    float vPin = (sum / 16.0) * 3.3 / 4095.0;
+    float vSensor = vPin * DIVIDER_RATIO;
+    if (vSensor < SENSOR_V_MIN - 0.2) return NAN;            
+    float p = (vSensor - SENSOR_V_MIN) / (SENSOR_V_MAX - SENSOR_V_MIN) * PRESSURE_MAX_BAR;
+    return p < 0 ? 0 : p;
+  #else
+    return NAN;                                           
+  #endif
+}
+```
+So if pressure sensor is available we read data send and return value, else function return NAN
+
+#### Flow rate data 
+We use sensor YF-S201 for read flow rate. This sensor don't measure directly flow rate. It send electrical impulses: more water is fater, more small turbin spins faster, more we have impulses per second.
+
+`` Fast water -> turbin spin -> impulses -> ESP32 count ``
+
+```cpp
+double readFlow(volatile unsigned long &pulses, unsigned long elapsedMs){
+  noInterrupts();
+  unsigned long n = pulses; 
+  pulses = 0;
+  interrupts();
+  return (n / PULSES_PER_LITER) / (elapsedMs / 60000.0);
+}
+```
+Function <span style = "color : yellow">**readFlow**</span> use noInterrupts() for stop ESP32 count and restart pulses value after put it in n variable.
+interrupts() relaunch ESP32 count.
+
+#### Transform data in Json
+We serialize data who are read by ESP32.
+
+```cpp
+void setOrNull(JsonDocument &doc, const char* key, double v) {
+  if (isnan(v)) doc[key] = nullptr;
+  else doc[key] = round2(v);
+}
+```
+`setOrNull()` processing value for transform NAN in null.
+
+```cpp
+String transformDataToJson(double p1, double p2, double fr1, double fr2){
+  DynamicJsonDocument jsonToSend(1024);
+  setOrNull(jsonToSend, "pressure_1", p1);
+  setOrNull(jsonToSend, "pressure_2", p2);
+  setOrNull(jsonToSend, "flow_rate_1", fr1);
+  setOrNull(jsonToSend, "flow_rate_2", fr2);
+
+  String jsonToSendStr;
+  serializeJson(jsonToSend, jsonToSendStr);
+  return jsonToSendStr;
+}
+```
+`transformDataToJson()` take all value , create json array don't execed 1024 bytes.0
+
+```json
+{"pressure_1" : p1, "pressure_2": p2, "flow_rate_1" : fr1, "flow_rate_2" : fr2}
+```
+
+
+#### Send data with HTTP/HTTPS protocole
+
+HTTP/HTTPS protocole is use for send data.
+
+```cpp
+void sendData(const String& jsonToSendStr, const char* url){
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("WiFi non connecte, envoi annule");
+    return;
+  }
+
+  HTTPClient http;
+  WiFiClientSecure secureClient;
+  WiFiClient plainClient;
+
+  bool isHttps = String(url).startsWith("https://");
+
+  if (isHttps) {
+    if (rootCACert != nullptr) {
+      secureClient.setCACert(rootCACert);   
+    } else {
+      secureClient.setInsecure();           
+    }
+    http.begin(secureClient, url);
+  } else {
+    http.begin(plainClient, url);
+  }
+
+  http.addHeader("Content-Type", "application/json");
+  int httpResponseCode = http.POST(jsonToSendStr);
+  Serial.println("\nHTTP response code: " + String(httpResponseCode));
+  http.end();
+}
+
+```
