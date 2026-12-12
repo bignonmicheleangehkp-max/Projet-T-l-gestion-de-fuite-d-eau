@@ -1,3 +1,19 @@
+x-backend: &backend
+  build: ./backend
+  env_file: .env
+  environment:
+    
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    CELERY_BROKER_URL: redis://redis:6379/0
+    WAHA_URL: http://waha:3000
+    DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
 
 services:
   db:
@@ -21,7 +37,6 @@ services:
       interval: 5s
       retries: 10
 
-
   waha:
     image: devlikeapro/waha
     restart: unless-stopped
@@ -34,6 +49,35 @@ services:
       - WAHA_DASHBOARD_PASSWORD=${WAHA_API_KEY}
     volumes:
       - waha_sessions:/app/.sessions
+
+  backend:
+    <<: *backend
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             gunicorn backend.wsgi:application --bind 0.0.0.0:8000 --workers 3"
+    expose:
+      - "8000"
+
+  worker:
+    <<: *backend
+    command: celery -A backend worker -l info
+    depends_on:
+      - backend
+
+  beat:
+    <<: *backend
+    command: celery -A backend beat -l info
+    depends_on:
+      - backend
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
 
 volumes:
   pgdata:

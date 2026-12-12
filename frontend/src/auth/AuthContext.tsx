@@ -26,8 +26,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (user: string, password: string) => {
     const res = await apiLogin(user, password);
-    session.save(res.token, res.username);
-    setUsername(res.username);
+    const name = res.username ?? res.user?.username ?? user;
+    session.save(res.token, name);
+    setUsername(name);
   }, []);
 
   useEffect(() => {

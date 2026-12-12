@@ -55,5 +55,7 @@ export interface Notification {
 
 export interface LoginResponse {
   token: string;
-  username: string;
+  /** Selon le backend : `username` ou `user.username` (parfois absent). */
+  username?: string;
+  user?: { username?: string };
 }

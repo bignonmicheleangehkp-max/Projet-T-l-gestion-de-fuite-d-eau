@@ -51,6 +51,7 @@ export default function MeasurementChart({ title, unit, data, series, threshold 
             <Legend wrapperStyle={{ fontSize: 12 }} />
             {threshold && threshold.value !== null && (
               <ReferenceLine
+                ifOverflow="extendDomain"
                 y={threshold.value}
                 stroke="#f87171"
                 strokeDasharray="5 4"

@@ -16,7 +16,10 @@ export const fmtDateTime = (iso: string | null | undefined) => (iso ? dateTime.f
 export const fmtTime = (iso: string | number | Date) => timeOnly.format(new Date(iso));
 
 export function fmtNum(v: number | null | undefined, digits = 1): string {
-  return v === null || v === undefined ? "—" : v.toFixed(digits).replace(".", ",");
+  if (v === null || v === undefined) return "—";
+  const rounded = Number(v.toFixed(digits));
+  // évite « -0,0 » quand une petite valeur négative s'arrondit à zéro
+  return (rounded === 0 ? 0 : rounded).toFixed(digits).replace(".", ",");
 }
 
 export function timeAgo(iso: string | null | undefined): string {

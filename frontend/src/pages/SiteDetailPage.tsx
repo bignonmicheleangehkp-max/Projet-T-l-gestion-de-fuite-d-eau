@@ -53,14 +53,14 @@ export default function SiteDetailPage() {
 
       <section className="stats">
         <div className="card stat">
-          <span className="stat__label">Débit amont</span>
+          <span className="stat__label">Débit 1</span>
           <span className="stat__value">{fmtNum(m?.flow_rate_1)}<small> L/min</small></span>
         </div>
         <div className="card stat">
-          <span className="stat__label">Débit aval</span>
+          <span className="stat__label">Débit 2</span>
           <span className="stat__value">{fmtNum(m?.flow_rate_2)}<small> L/min</small></span>
         </div>
-        <div className={delta !== null && Math.abs(delta) > 0.05 ? "card stat stat--alerte" : "card stat"}>
+        <div className={delta !== null && delta < -0.5 ? "card stat stat--alerte" : "card stat"}>
           <span className="stat__label">Écart de débit</span>
           <span className="stat__value">{delta === null ? "—" : `${delta > 0 ? "+" : ""}${fmtNum(delta)}`}<small> L/min</small></span>
         </div>
@@ -79,8 +79,8 @@ export default function SiteDetailPage() {
           unit="L/min"
           data={chartData}
           series={[
-            { key: "flow_rate_1", label: "Débit 1 (amont)", color: "#38bdf8" },
-            { key: "flow_rate_2", label: "Débit 2 (aval)", color: "#a78bfa" },
+            { key: "flow_rate_1", label: "Débit 1", color: "#38bdf8" },
+            { key: "flow_rate_2", label: "Débit 2", color: "#a78bfa" },
           ]}
           threshold={{ value: s.seuil_debit_max, label: "Seuil débit max" }}
         />

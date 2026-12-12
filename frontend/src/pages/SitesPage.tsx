@@ -24,13 +24,13 @@ function SiteCard({ site, alerts }: { site: Site; alerts: Alert[] }) {
 
       <div className="site__metrics">
         <div>
-          <span className="metric__label">Débit amont</span>
+          <span className="metric__label">Débit 1</span>
           <span className="metric__value">
             {fmtNum(m?.flow_rate_1)} <small>L/min</small>
           </span>
         </div>
         <div>
-          <span className="metric__label">Débit aval</span>
+          <span className="metric__label">Débit 2</span>
           <span className="metric__value">
             {fmtNum(m?.flow_rate_2)} <small>L/min</small>
           </span>

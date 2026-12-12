@@ -177,3 +177,24 @@ CORS_ALLOWED_ORIGINS = [
 
 TIME_ZONE = "Africa/Porto-Novo"
 # <<< AUTOFIX <<<
+
+
+# --- Détection de capteur silencieux ---
+SENSOR_SILENCE_SECONDS = int(os.environ.get("SENSOR_SILENCE_SECONDS", "60"))
+SENSOR_SILENCE_NOTIFY = os.environ.get("SENSOR_SILENCE_NOTIFY", "0") == "1"
+
+CELERY_BEAT_SCHEDULE = {
+    "check-silent-sensors": {
+        "task": "decisions.tasks.check_silent_sensors",
+        "schedule": 30.0,
+    },
+}
+
+
+STATIC_ROOT = BASE_DIR / "staticfiles"
+if "whitenoise.middleware.WhiteNoiseMiddleware" not in MIDDLEWARE:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "http://localhost:8080").split(",") if o.strip()
+]

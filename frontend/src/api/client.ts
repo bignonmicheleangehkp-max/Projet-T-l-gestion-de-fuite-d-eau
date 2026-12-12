@@ -7,7 +7,10 @@ const USER_KEY = "aquawatch_user";
 
 export const session = {
   getToken: () => localStorage.getItem(TOKEN_KEY),
-  getUser: () => localStorage.getItem(USER_KEY),
+  getUser: () => {
+    const u = localStorage.getItem(USER_KEY);
+    return u && u !== "undefined" ? u : null;
+  },
   save(token: string, username: string) {
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, username);

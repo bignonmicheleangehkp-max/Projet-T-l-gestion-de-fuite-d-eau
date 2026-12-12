@@ -15,10 +15,38 @@ export function login(username: string, password: string) {
   });
 }
 
+/**
+ * Le backend peut nommer la dernière mesure `derniere_mesure` (sans id ni site)
+ * ou `last_measurement` (mesure complète). On normalise vers `last_measurement`.
+ */
+type RawSite = Omit<Site, "last_measurement"> & {
+  last_measurement?: Measurement | null;
+  derniere_mesure?: Partial<Measurement> | null;
+};
+
+function normalizeSite(raw: RawSite): Site {
+  const dm = raw.derniere_mesure;
+  const last: Measurement | null =
+    raw.last_measurement ??
+    (dm
+      ? {
+          id: dm.id ?? 0,
+          site: dm.site ?? raw.nom,
+          flow_rate_1: dm.flow_rate_1 ?? null,
+          flow_rate_2: dm.flow_rate_2 ?? null,
+          pressure_1: dm.pressure_1 ?? null,
+          pressure_2: dm.pressure_2 ?? null,
+          timestamp: dm.timestamp ?? new Date().toISOString(),
+        }
+      : null);
+  return { ...raw, last_measurement: last };
+}
+
 export function useSites() {
   return useQuery({
     queryKey: ["sites"],
-    queryFn: async () => unwrap(await api<Site[] | { results: Site[] }>("/api/sites/")),
+    queryFn: async () =>
+      unwrap(await api<RawSite[] | { results: RawSite[] }>("/api/sites/")).map(normalizeSite),
     ...poll,
   });
 }
@@ -26,7 +54,7 @@ export function useSites() {
 export function useSite(id: number) {
   return useQuery({
     queryKey: ["site", id],
-    queryFn: () => api<Site>(`/api/sites/${id}/`),
+    queryFn: async () => normalizeSite(await api<RawSite>(`/api/sites/${id}/`)),
     ...poll,
   });
 }
