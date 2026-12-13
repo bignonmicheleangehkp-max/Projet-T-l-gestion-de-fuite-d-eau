@@ -7,7 +7,7 @@ x-backend: &backend
     POSTGRES_PORT: "5432"
     CELERY_BROKER_URL: redis://redis:6379/0
     WAHA_URL: http://waha:3000
-    DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1},backend
   depends_on:
     db:
       condition: service_healthy
@@ -75,6 +75,14 @@ services:
     build: ./frontend
     ports:
       - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  simulator:
+    build: ./esp_simulator
+    ports:
+      - "8081:80"
     depends_on:
       - backend
     restart: unless-stopped

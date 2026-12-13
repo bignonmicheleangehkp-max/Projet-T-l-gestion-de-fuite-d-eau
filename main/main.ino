@@ -9,30 +9,38 @@
 #include <math.h>
 
 
-const char* serverName = "DOMAIN_NAME_URL";   
-const char* rootCACert = nullptr;             
+// ----- Serveur -----
+const char* serverName = "http://192.168.100.16:8080/api/measurements/";
+const char* rootCACert = nullptr;
 const char* SITE_NAME  = "Site_1";
+const char* API_TOKEN  = "4e59aa5f316a9238a7e76b7e0241e85b118de73c";
 
-unsigned long measureDelay = 10000;          
+unsigned long measureDelay = 10000;
 
+// ----- Debitmetres -----
+const int   FLOW1_PIN = 34;
+const int   FLOW2_PIN = 32;
+const float PULSES_PER_LITER = 450.0;
+const float FLOW_TOLERANCE = 0.5;    // meme valeur que le backend (L/min)
 
-const int   FLOW1_PIN = 25;
-const int   FLOW2_PIN = 26;
-const float PULSES_PER_LITER = 450.0;        
-
-
+// ----- Capteurs de pression -----
 #define USE_PRESSURE_SENSORS false
-const int   PRESSURE1_PIN = 34;
-const int   PRESSURE2_PIN = 35;
+const int   PRESSURE1_PIN = 35;
+const int   PRESSURE2_PIN = 33;
 const float PRESSURE_MAX_BAR = 10.0;
 const float SENSOR_V_MIN = 0.5;
 const float SENSOR_V_MAX = 4.5;
 const float DIVIDER_RATIO = 1.5;
 
+// ----- LED et buzzer -----
+const int LED_GREEN_PIN = 25;
+const int LED_RED_PIN   = 26;
+const int BUZZER_PIN    = 27;
 
+// ----- Ecran OLED -----
 #define SCREEN_WIDTH  128
 #define SCREEN_HEIGHT 64
-#define OLED_ADDRESS  0x3C                  
+#define OLED_ADDRESS  0x3C
 #define OLED_SDA      21
 #define OLED_SCL      22
 
@@ -40,6 +48,7 @@ const float DIVIDER_RATIO = 1.5;
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 bool displayOk = false;
 int  lastHttpCode = 0;
+bool leak = false;
 
 volatile unsigned long pulses1 = 0;
 volatile unsigned long pulses2 = 0;
@@ -54,6 +63,7 @@ double round2(double value) {
 }
 
 
+// ---------- Ecran ----------
 bool oledPresent() {
   Wire.beginTransmission(OLED_ADDRESS);
   return Wire.endTransmission() == 0;
@@ -76,7 +86,6 @@ void setupDisplay() {
   else Serial.println("OLED non detecte : le programme continue sans ecran");
 }
 
-
 void showMessage(const char* l1, const char* l2, const char* l3) {
   if (!displayOk || !oledPresent()) return;
   display.clearDisplay();
@@ -96,28 +105,25 @@ void printValue(const char* label, double v, const char* unit) {
 }
 
 void updateDisplay() {
-
   if (!oledPresent()) {
     if (displayOk) Serial.println("OLED deconnecte");
     displayOk = false;
-    return;                    
+    return;
   }
 
-  
   if (!displayOk) {
     displayOk = initDisplay();
     if (!displayOk) return;
     Serial.println("OLED reconnecte");
   }
 
-  
   display.clearDisplay();
   display.setCursor(0, 0);
   printValue("Debit1: ", flow_rate1, "L/min");
   printValue("Debit2: ", flow_rate2, "L/min");
   printValue("Press1: ", pressure1, "bar");
   printValue("Press2: ", pressure2, "bar");
-  display.println();
+  display.println(leak ? "!! FUITE !!" : "Etat: normal");
   display.print("WiFi:");
   display.print(WiFi.status() == WL_CONNECTED ? "OK" : "KO");
   display.print(" HTTP:");
@@ -126,6 +132,22 @@ void updateDisplay() {
 }
 
 
+// ---------- LED et buzzer ----------
+void updateIndicators() {
+  leak = flow_rate1 < flow_rate2 - FLOW_TOLERANCE;
+  bool ok = !leak && lastHttpCode == 201;
+
+  digitalWrite(LED_GREEN_PIN, ok ? HIGH : LOW);
+  digitalWrite(LED_RED_PIN,   ok ? LOW : HIGH);
+}
+
+// Bip intermittent (500 ms) tant qu'il y a une fuite, sans delay()
+void updateBuzzer() {
+  digitalWrite(BUZZER_PIN, leak && (millis() / 500) % 2);
+}
+
+
+// ---------- WiFi ----------
 void configModeCallback(WiFiManager* wm) {
   showMessage("Config WiFi", "Connecte-toi a:", "AutoConnectAP");
   if (displayOk && oledPresent()) {
@@ -134,7 +156,6 @@ void configModeCallback(WiFiManager* wm) {
     display.display();
   }
 }
-
 
 void setupWiFi() {
   WiFi.mode(WIFI_STA);
@@ -157,6 +178,7 @@ void setupWiFi() {
 }
 
 
+// ---------- Mesures ----------
 double readFlow(volatile unsigned long &pulses, unsigned long elapsedMs) {
   noInterrupts();
   unsigned long n = pulses;
@@ -180,6 +202,7 @@ double readPressure(int pin) {
 }
 
 
+// ---------- Envoi ----------
 void setOrNull(JsonDocument &doc, const char* key, double v) {
   if (isnan(v)) doc[key] = nullptr;
   else doc[key] = round2(v);
@@ -187,7 +210,7 @@ void setOrNull(JsonDocument &doc, const char* key, double v) {
 
 String transformDataToJson(double p1, double p2, double fr1, double fr2) {
   DynamicJsonDocument jsonToSend(1024);
-  jsonToSend["site"] = SITE_NAME;         
+  jsonToSend["site"] = SITE_NAME;
   setOrNull(jsonToSend, "pressure_1", p1);
   setOrNull(jsonToSend, "pressure_2", p2);
   setOrNull(jsonToSend, "flow_rate_1", fr1);
@@ -197,7 +220,6 @@ String transformDataToJson(double p1, double p2, double fr1, double fr2) {
   serializeJson(jsonToSend, jsonToSendStr);
   return jsonToSendStr;
 }
-
 
 void sendData(const String& jsonToSendStr, const char* url) {
   if (WiFi.status() != WL_CONNECTED) {
@@ -220,6 +242,7 @@ void sendData(const String& jsonToSendStr, const char* url) {
   }
 
   http.addHeader("Content-Type", "application/json");
+  http.addHeader("Authorization", String("Token ") + API_TOKEN);
   int httpResponseCode = http.POST(jsonToSendStr);
   lastHttpCode = httpResponseCode;
   Serial.println("HTTP response code: " + String(httpResponseCode));
@@ -227,21 +250,27 @@ void sendData(const String& jsonToSendStr, const char* url) {
 }
 
 
+// ---------- Programme principal ----------
 void setup() {
   Serial.begin(115200);
   delay(1500);
 
+  pinMode(LED_GREEN_PIN, OUTPUT);
+  pinMode(LED_RED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+
   setupDisplay();
   showMessage("Demarrage...", "", "");
 
-  pinMode(FLOW1_PIN, INPUT_PULLUP);
-  pinMode(FLOW2_PIN, INPUT_PULLUP);
+  // INPUT : le pont diviseur de la carte fixe deja la tension
+  pinMode(FLOW1_PIN, INPUT);
+  pinMode(FLOW2_PIN, INPUT);
   attachInterrupt(digitalPinToInterrupt(FLOW1_PIN), onPulse1, FALLING);
   attachInterrupt(digitalPinToInterrupt(FLOW2_PIN), onPulse2, FALLING);
 
   setupWiFi();
 
-  pulses1 = 0;          
+  pulses1 = 0;
   pulses2 = 0;
   lastTimeRan = millis();
 }
@@ -261,6 +290,9 @@ void loop() {
     String json = transformDataToJson(pressure1, pressure2, flow_rate1, flow_rate2);
     Serial.println(json);
     sendData(json, serverName);
+    updateIndicators();
     updateDisplay();
   }
+
+  updateBuzzer();
 }
