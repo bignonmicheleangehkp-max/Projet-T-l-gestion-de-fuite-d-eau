@@ -2,7 +2,6 @@ x-backend: &backend
   build: ./backend
   env_file: .env
   environment:
-    
     POSTGRES_HOST: db
     POSTGRES_PORT: "5432"
     CELERY_BROKER_URL: redis://redis:6379/0
@@ -86,6 +85,12 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+
+# Publie tous les ports en IPv4 uniquement (évite la coupure sur ::1 sous Windows)
+networks:
+  default:
+    driver_opts:
+      com.docker.network.bridge.host_binding_ipv4: "0.0.0.0"
 
 volumes:
   pgdata:
