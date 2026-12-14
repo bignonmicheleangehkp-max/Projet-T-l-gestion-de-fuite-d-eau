@@ -5,6 +5,7 @@ class LogEntry {
     required this.message,
     required this.ok,
     this.statusCode,
+    this.isEvent = false,
   });
 
   final DateTime time;
@@ -12,4 +13,7 @@ class LogEntry {
   final String message;
   final bool ok;
   final int? statusCode;
+
+  /// true pour les lignes « *** événement *** » du script (fuite, coupure…).
+  final bool isEvent;
 }

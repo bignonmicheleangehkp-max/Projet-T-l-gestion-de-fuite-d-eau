@@ -15,7 +15,7 @@ class LogsScreen extends StatelessWidget {
       builder: (context, _) {
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Journal des envois'),
+            title: const Text('Journal'),
             actions: [
               IconButton(
                 tooltip: 'Vider',
@@ -25,25 +25,30 @@ class LogsScreen extends StatelessWidget {
             ],
           ),
           body: sim.logs.isEmpty
-              ? const Center(child: Text('Aucun envoi pour le moment'))
+              ? const Center(child: Text('Aucune mesure pour le moment'))
               : ListView.separated(
                   itemCount: sim.logs.length,
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (context, i) {
                     final e = sim.logs[i];
-                    final denied = e.statusCode == 401 || e.statusCode == 403;
+                    final IconData icon = e.isEvent
+                        ? Icons.bolt
+                        : (e.ok ? Icons.check_circle : Icons.error);
+                    final Color color = e.isEvent
+                        ? Colors.blue
+                        : (e.ok ? Colors.green : Colors.orange);
                     return ListTile(
                       dense: true,
-                      leading: Icon(
-                        e.ok
-                            ? Icons.check_circle
-                            : (denied ? Icons.gpp_bad : Icons.error),
-                        color: e.ok
-                            ? Colors.green
-                            : (denied ? Colors.red : Colors.orange),
+                      leading: Icon(icon, color: color),
+                      title: Text(
+                        e.isEvent ? '*** ${e.message} ***' : e.deviceName,
+                        style: e.isEvent
+                            ? const TextStyle(fontWeight: FontWeight.bold)
+                            : null,
                       ),
-                      title: Text(e.deviceName),
-                      subtitle: Text(e.message),
+                      subtitle: Text(e.isEvent
+                          ? e.deviceName
+                          : e.message),
                       trailing: Text(hms(e.time)),
                     );
                   },

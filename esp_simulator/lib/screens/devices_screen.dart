@@ -31,6 +31,24 @@ class DevicesScreen extends StatelessWidget {
                 icon: const Icon(Icons.stop),
                 onPressed: sim.runningCount == 0 ? null : sim.stopAll,
               ),
+              PopupMenuButton<String>(
+                tooltip: 'Commande pour toutes les cartes',
+                icon: const Icon(Icons.bolt),
+                onSelected: sim.commandAll,
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'normal', child: Text('✅ Tout normal / Réparer')),
+                  PopupMenuItem(value: 'fuite_legere', child: Text('💧 Fuite légère')),
+                  PopupMenuItem(value: 'fuite_majeure', child: Text('🚨 Fuite majeure')),
+                  PopupMenuItem(value: 'pression_seule', child: Text('📉 Chute de pression seule')),
+                  PopupMenuItem(value: 'cycle', child: Text('🔁 Cycle complet')),
+                  PopupMenuItem(value: 'coupure_on', child: Text('📡 Couper le réseau')),
+                  PopupMenuItem(value: 'coupure_off', child: Text('🔌 Rétablir le réseau')),
+                  PopupMenuItem(value: 'capteur_on', child: Text('🛠 Pressions défaillantes')),
+                  PopupMenuItem(value: 'capteur_off', child: Text('✔ Pressions réparées')),
+                  PopupMenuItem(value: 'mode_manuel', child: Text('🎛 Mode manuel')),
+                  PopupMenuItem(value: 'mode_aleatoire', child: Text('🎲 Mode aléatoire')),
+                ],
+              ),
               IconButton(
                 tooltip: 'Journal',
                 icon: const Icon(Icons.receipt_long),
@@ -82,7 +100,7 @@ class DevicesScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Ajoutez un appareil, donnez-lui son token, puis démarrez '
+                'Ajoutez une carte, donnez-lui son token, puis démarrez '
                 'la simulation.',
                 textAlign: TextAlign.center,
               ),

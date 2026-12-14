@@ -1,47 +1,46 @@
-enum Scenario { normal, leak, stopped, noise }
-
-extension ScenarioLabel on Scenario {
-  String get label => switch (this) {
-        Scenario.normal => 'Normal',
-        Scenario.leak => 'Fuite (pression qui chute, débit élevé)',
-        Scenario.stopped => 'Arrêt (débit nul)',
-        Scenario.noise => 'Instable (valeurs bruitées)',
-      };
-}
-
 class EspDevice {
   EspDevice({
     String? id,
     required this.name,
     required this.site,
     this.token = '',
-    this.intervalSec = 10,
-    this.baseFlow1 = 12,
-    this.baseFlow2 = 8,
-    this.basePressure1 = 3.5,
-    this.basePressure2 = 3.2,
+    this.intervalSec = 10.0,
+    this.baseFlow = 4.2,
+    this.basePressure = 3.1,
     this.hasPressure = true,
-    this.scenario = Scenario.normal,
+    this.randomMode = false,
+    this.leakProbPct = 1.2,
+    this.outageProbPct = 0.8,
     this.useBadToken = false,
   }) : id = id ?? DateTime.now().microsecondsSinceEpoch.toString();
 
   final String id;
   String name;
+
+  /// Champ "site" du JSON (SITE_NAME dans le sketch).
   String site;
 
-  /// Token propre a cet ESP32, envoye dans l'en-tete HTTP.
+  /// Token de la carte (API_TOKEN), envoyé dans l'en-tête HTTP.
   String token;
-  int intervalSec;
-  double baseFlow1;
-  double baseFlow2;
-  double basePressure1;
-  double basePressure2;
 
-  /// false => pression envoyee a null (comme USE_PRESSURE_SENSORS = false).
+  /// Secondes entre deux mesures (measureDelay = 10000 ms dans le sketch).
+  double intervalSec;
+
+  /// Débit (L/min) et pression (bar) nominaux EN AMONT (capteur 2).
+  double baseFlow;
+  double basePressure;
+
+  /// false => pressions envoyées à null (USE_PRESSURE_SENSORS = false).
   bool hasPressure;
-  Scenario scenario;
 
-  /// true => envoie un faux token pour tester le rejet cote serveur.
+  /// Mode aléatoire : fuites et coupures au hasard.
+  bool randomMode;
+
+  /// Probabilités par mesure, en %.
+  double leakProbPct;
+  double outageProbPct;
+
+  /// true => envoie un faux token pour tester le rejet côté serveur.
   bool useBadToken;
 
   Map<String, dynamic> toJson() => {
@@ -50,12 +49,12 @@ class EspDevice {
         'site': site,
         'token': token,
         'intervalSec': intervalSec,
-        'baseFlow1': baseFlow1,
-        'baseFlow2': baseFlow2,
-        'basePressure1': basePressure1,
-        'basePressure2': basePressure2,
+        'baseFlow': baseFlow,
+        'basePressure': basePressure,
         'hasPressure': hasPressure,
-        'scenario': scenario.name,
+        'randomMode': randomMode,
+        'leakProbPct': leakProbPct,
+        'outageProbPct': outageProbPct,
         'useBadToken': useBadToken,
       };
 
@@ -64,16 +63,13 @@ class EspDevice {
         name: j['name'] as String? ?? 'ESP32',
         site: j['site'] as String? ?? 'Site_1',
         token: j['token'] as String? ?? '',
-        intervalSec: (j['intervalSec'] as num?)?.toInt() ?? 10,
-        baseFlow1: (j['baseFlow1'] as num?)?.toDouble() ?? 12,
-        baseFlow2: (j['baseFlow2'] as num?)?.toDouble() ?? 8,
-        basePressure1: (j['basePressure1'] as num?)?.toDouble() ?? 3.5,
-        basePressure2: (j['basePressure2'] as num?)?.toDouble() ?? 3.2,
+        intervalSec: (j['intervalSec'] as num?)?.toDouble() ?? 10.0,
+        baseFlow: (j['baseFlow'] as num?)?.toDouble() ?? 4.2,
+        basePressure: (j['basePressure'] as num?)?.toDouble() ?? 3.1,
         hasPressure: j['hasPressure'] as bool? ?? true,
-        scenario: Scenario.values.firstWhere(
-          (s) => s.name == j['scenario'],
-          orElse: () => Scenario.normal,
-        ),
+        randomMode: j['randomMode'] as bool? ?? false,
+        leakProbPct: (j['leakProbPct'] as num?)?.toDouble() ?? 1.2,
+        outageProbPct: (j['outageProbPct'] as num?)?.toDouble() ?? 0.8,
         useBadToken: j['useBadToken'] as bool? ?? false,
       );
 }
