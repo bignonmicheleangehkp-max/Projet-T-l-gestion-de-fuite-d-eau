@@ -21,13 +21,14 @@ class SendResult {
 }
 
 class ApiClient {
-  /// Envoie le JSON d'un ESP32 avec SON token dans l'en-tete configure.
-  /// - token vide  => aucun en-tete de token (test "requete sans token")
-  /// - useBadToken => faux token (test "intrusion")
+  /// Même requête que le firmware : POST JSON avec
+  /// `Authorization: Token <API_TOKEN>` (en-tête et préfixe réglables).
+  /// - token vide  => aucun en-tête d'authentification
+  /// - useBadToken => faux token (test « intrusion »)
   Future<SendResult> post({
     required AppSettings settings,
     required EspDevice device,
-    required Map<String, dynamic> payload,
+    required Object payload,
   }) async {
     final token = device.useBadToken
         ? 'faux-token-${DateTime.now().millisecondsSinceEpoch}'
@@ -48,7 +49,7 @@ class ApiClient {
           .timeout(Duration(seconds: settings.timeoutSec));
       return SendResult(statusCode: res.statusCode, body: res.body);
     } on TimeoutException {
-      return SendResult(error: 'Délai dépassé');
+      return SendResult(error: 'délai dépassé');
     } catch (e) {
       return SendResult(error: e.toString());
     }

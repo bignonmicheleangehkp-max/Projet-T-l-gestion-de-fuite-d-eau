@@ -12,7 +12,7 @@ String maskToken(String token) {
 }
 
 /// Genere un token aleatoire (hexadecimal) cryptographiquement sur.
-String generateToken([int bytes = 16]) {
+String generateToken([int bytes = 20]) {
   final rng = Random.secure();
   return List.generate(
     bytes,
@@ -22,3 +22,7 @@ String generateToken([int bytes = 16]) {
 
 String fmtNum(num? v, String unit) =>
     v == null ? '--' : '${v.toStringAsFixed(2)} $unit';
+
+/// 1.0 -> "1", 0.5 -> "0.5"
+String fmtInterval(double v) =>
+    v == v.roundToDouble() ? '${v.round()}' : '$v';

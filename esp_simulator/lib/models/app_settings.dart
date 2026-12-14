@@ -1,32 +1,53 @@
 class AppSettings {
   AppSettings({
-    this.baseUrl = 'http://10.0.2.2:8000/api/measurements/',
-    this.tokenHeader = 'X-Device-Token',
-    this.tokenPrefix = '',
-    this.timeoutSec = 10,
+    this.baseUrl = 'http://localhost:8081/api/measurements/',
+    this.tokenHeader = 'Authorization',
+    this.tokenPrefix = 'Token ',
+    this.timeoutSec = 5,
+    this.seed,
+    this.flowTolerance = 0.5,
+    this.pressureTolerance = 0.1,
   });
 
-  /// URL complete de l'endpoint (equivalent de serverName dans le sketch ESP32).
+  /// URL complète de l'endpoint (serverName dans le sketch ESP32).
   String baseUrl;
 
-  /// Nom de l'en-tete HTTP qui porte le token.
+  /// Nom de l'en-tête HTTP qui porte le token de la carte.
   String tokenHeader;
 
-  /// Prefixe optionnel, ex. "Bearer " (avec l'espace) pour l'en-tete Authorization.
+  /// Préfixe du token : le firmware envoie "Authorization: Token <API_TOKEN>".
   String tokenPrefix;
   int timeoutSec;
+
+  /// Graine aléatoire ; null = différent à chaque fois.
+  int? seed;
+
+  /// Doivent correspondre à FLOW_TOLERANCE du firmware et à
+  /// FLOW_TOLERANCE / PRESSURE_TOLERANCE du backend.
+  double flowTolerance;
+  double pressureTolerance;
 
   Map<String, dynamic> toJson() => {
         'baseUrl': baseUrl,
         'tokenHeader': tokenHeader,
         'tokenPrefix': tokenPrefix,
         'timeoutSec': timeoutSec,
+        'seed': seed,
+        'flowTolerance': flowTolerance,
+        'pressureTolerance': pressureTolerance,
       };
 
-  factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
-        baseUrl: j['baseUrl'] as String? ?? AppSettings().baseUrl,
-        tokenHeader: j['tokenHeader'] as String? ?? 'X-Device-Token',
-        tokenPrefix: j['tokenPrefix'] as String? ?? '',
-        timeoutSec: (j['timeoutSec'] as num?)?.toInt() ?? 10,
-      );
+  factory AppSettings.fromJson(Map<String, dynamic> j) {
+    final def = AppSettings();
+    return AppSettings(
+      baseUrl: j['baseUrl'] as String? ?? def.baseUrl,
+      tokenHeader: j['tokenHeader'] as String? ?? def.tokenHeader,
+      tokenPrefix: j['tokenPrefix'] as String? ?? def.tokenPrefix,
+      timeoutSec: (j['timeoutSec'] as num?)?.toInt() ?? def.timeoutSec,
+      seed: (j['seed'] as num?)?.toInt(),
+      flowTolerance: (j['flowTolerance'] as num?)?.toDouble() ?? def.flowTolerance,
+      pressureTolerance:
+          (j['pressureTolerance'] as num?)?.toDouble() ?? def.pressureTolerance,
+    );
+  }
 }

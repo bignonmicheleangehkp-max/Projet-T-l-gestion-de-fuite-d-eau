@@ -10,7 +10,7 @@ import '../models/esp_device.dart';
 /// utilisez flutter_secure_storage.
 class StorageService {
   static const _devicesKey = 'devices_v1';
-  static const _settingsKey = 'settings_v1';
+  static const _settingsKey = 'settings_v3';
 
   Future<List<EspDevice>> loadDevices() async {
     final p = await SharedPreferences.getInstance();
