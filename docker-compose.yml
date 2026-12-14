@@ -73,7 +73,7 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "8080:80"
+      - "0.0.0.0:8080:80"
     depends_on:
       - backend
     restart: unless-stopped
@@ -81,7 +81,7 @@ services:
   simulator:
     build: ./esp_simulator
     ports:
-      - "8081:80"
+      - "0.0.0.0:8081:80"
     depends_on:
       - backend
     restart: unless-stopped
