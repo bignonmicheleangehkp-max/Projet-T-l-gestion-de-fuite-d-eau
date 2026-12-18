@@ -10,7 +10,7 @@
 
 
 // ----- Serveur -----
-const char* serverName = "http://192.168.1.5:8080/api/measurements/";
+const char* serverName = "http://192.168.43.70:8080/api/measurements/";
 const char* rootCACert = nullptr;
 const char* SITE_NAME  = "Site_1";
 const char* API_TOKEN  = "7097504e34130f09ef2775e02a6148dfa055e036";
