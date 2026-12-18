@@ -8,9 +8,11 @@ click==8.5.1
 click-didyoumean==0.3.1
 click-plugins==1.1.1.2
 click-repl==0.4.1
+dj-database-url==3.2.0
 Django==6.1.4
 django-cors-headers==4.9.0
 djangorestframework==3.18.3
+gunicorn==27.0.1
 idna==3.22
 kombu==5.7.0
 packaging==26.4
@@ -28,3 +30,4 @@ tzlocal==5.4.5
 urllib3==2.8.0
 vine==5.1.0
 wcwidth==0.9.6
+whitenoise==6.12.0
